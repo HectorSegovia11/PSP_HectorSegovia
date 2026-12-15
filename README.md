@@ -48,7 +48,7 @@ frase[strcspn(frase, "\n")] = '\0'; // Eliminar salto de línea final
 * `int n = atoi(cadena);`: texto a entero.
 * `sprintf(cadena, "%d", n);`: entero a texto.
 
-### Aleatorios, Fechas, Ficheros y DNI
+### Aleatorios, Fechas y DNI
 ```c
 // Aleatorios (una vez al inicio; si hay varios hijos: time(NULL) ^ getpid())
 srand((unsigned) time(NULL));
@@ -66,12 +66,6 @@ struct tm *tm = localtime(&t);
 char buf[30];
 strftime(buf, sizeof(buf), "%d/%m/%Y %H:%M:%S", tm);
 
-// Ficheros de texto
-FILE *f = fopen("salidas.txt", "a"); // "w" sobrescribe | "a" añade al final | "r" lee
-fprintf(f, "Dato: %d\n", num);
-fflush(f); // Fuerza escritura inmediata en disco (clave dentro de señales)
-fclose(f);
-
 // Letra DNI
 char letras[] = "TRWAGMYFPDXBNJZSQVHLCKE";
 char letra_nif = letras[dni % 23];
@@ -79,7 +73,50 @@ char letra_nif = letras[dni % 23];
 
 ---
 
-## 3. Creación y Control de Procesos (`fork`, `wait`, `exec`)
+## 3. Manejo de Ficheros de Texto (`fopen`, `fprintf`, `fgets`, `fclose`)
+
+### Modos de apertura en `fopen`
+* `"w"` (*write*): crea el fichero si no existe o **borra todo su contenido** si ya existía.
+* `"a"` (*append*): crea el fichero si no existe o **añade los datos al final** conservando lo anterior.
+* `"r"` (*read*): abre el fichero para lectura (devuelve `NULL` si el fichero no existe).
+
+### Escribir en un fichero
+```c
+FILE *f = fopen("incidencias.txt", "a");
+if (f == NULL) {
+    perror("Error al abrir el archivo");
+    return 1;
+}
+
+time_t hora;
+time(&hora);
+char *fecha = ctime(&hora);
+int numero = -5;
+
+fprintf(f, "Incidencia: %d - Fecha: %s", numero, fecha);
+fflush(f); // Fuerza el volcado inmediato a disco (imprescindible en bucles o manejadores de señal)
+fclose(f);
+```
+
+### Leer todas las líneas de un fichero
+```c
+FILE *f = fopen("incidencias.txt", "r");
+if (f == NULL) {
+    perror("Error al abrir el archivo");
+    return 1;
+}
+
+char linea[256];
+while (fgets(linea, sizeof(linea), f) != NULL) {
+    printf("%s", linea); // fgets conserva el '\n' de cada línea; usar linea[strcspn(linea, "\n")] = '\0' si se quiere quitar
+}
+
+fclose(f);
+```
+
+---
+
+## 4. Creación y Control de Procesos (`fork`, `wait`, `exec`)
 
 * `getpid()`: PID del proceso actual.
 * `getppid()`: PID del proceso padre.
@@ -106,7 +143,7 @@ execl("/bin/ls", "ls", "-l", NULL); // Reemplaza el proceso actual (no vuelve sa
 
 ---
 
-## 4. Pipes Anónimos (`pipe`) y Named Pipes (`mkfifo`)
+## 5. Pipes Anónimos (`pipe`) y Named Pipes (`mkfifo`)
 
 ### Pipes Anónimos (Procesos emparentados)
 * `fd[0]` = **lectura** (`read`) | `fd[1]` = **escritura** (`write`).
@@ -150,7 +187,7 @@ unlink("MI_FIFO"); // Eliminar FIFO al terminar
 
 ---
 
-## 5. Señales (`signal`, `kill`, `alarm`, `pause`)
+## 6. Señales (`signal`, `kill`, `alarm`, `pause`)
 
 | Señal | N.º | Descripción |
 | :--- | :--- | :--- |
