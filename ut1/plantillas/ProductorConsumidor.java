@@ -1,76 +1,93 @@
-import java.util.LinkedList;
+class Almacen {
+    private int stock = 0;
+    private final int MAX_STOCK = 5;
 
-class BufferCompartido {
-    private LinkedList<Integer> cola = new LinkedList<>();
-    private final int CAPACIDAD_MAX = 5;
-
-    public synchronized void producir(int valor, String productor) {
-        while (cola.size() >= CAPACIDAD_MAX) {
+    public synchronized void producir(String nombre) {
+        while (stock >= MAX_STOCK) {
             try {
-                System.out.println(productor + " espera (Buffer lleno)...");
+                System.out.println(nombre + " espera (Almacén lleno)...");
                 wait();
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
         }
-        cola.add(valor);
-        System.out.println(productor + " produce: " + valor + " | Total en buffer: " + cola.size());
+        stock++;
+        System.out.println(nombre + " produce 1 unidad | Stock: " + stock + "/" + MAX_STOCK);
         notifyAll();
     }
 
-    public synchronized int consumir(String consumidor) {
-        while (cola.isEmpty()) {
+    public synchronized void consumir(String nombre) {
+        while (stock == 0) {
             try {
-                System.out.println(consumidor + " espera (Buffer vacío)...");
+                System.out.println(nombre + " espera (Almacén vacío)...");
                 wait();
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
         }
-        int valor = cola.removeFirst();
-        System.out.println(consumidor + " consume: " + valor + " | Total en buffer: " + cola.size());
+        stock--;
+        System.out.println(nombre + " consume 1 unidad | Stock: " + stock + "/" + MAX_STOCK);
         notifyAll();
-        return valor;
     }
 }
 
 class Productor extends Thread {
-    private BufferCompartido buffer;
-    public Productor(BufferCompartido buffer) { this.buffer = buffer; }
+    private Almacen almacen;
+    private String nombre;
+
+    public Productor(Almacen almacen, String nombre) {
+        this.almacen = almacen;
+        this.nombre = nombre;
+    }
 
     @Override
     public void run() {
-        for (int i = 1; i <= 10; i++) {
-            buffer.producir(i, "Productor");
-            try { Thread.sleep(300); } catch (InterruptedException e) {}
+        for (int i = 0; i < 10; i++) {
+            almacen.producir(nombre);
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
         }
     }
 }
 
 class Consumidor extends Thread {
-    private BufferCompartido buffer;
-    public Consumidor(BufferCompartido buffer) { this.buffer = buffer; }
+    private Almacen almacen;
+    private String nombre;
+
+    public Consumidor(Almacen almacen, String nombre) {
+        this.almacen = almacen;
+        this.nombre = nombre;
+    }
 
     @Override
     public void run() {
-        for (int i = 1; i <= 10; i++) {
-            buffer.consumir("Consumidor");
-            try { Thread.sleep(600); } catch (InterruptedException e) {}
+        for (int i = 0; i < 10; i++) {
+            almacen.consumir(nombre);
+            try {
+                Thread.sleep(600);
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
         }
     }
 }
 
-public class PlantillaProductorConsumidor {
+public class MainProductorConsumidor {
     public static void main(String[] args) throws InterruptedException {
-        BufferCompartido buffer = new BufferCompartido();
-        Productor p = new Productor(buffer);
-        Consumidor c = new Consumidor(buffer);
+        Almacen almacen = new Almacen();
 
-        p.start();
-        c.start();
+        Productor p1 = new Productor(almacen, "Productor 1");
+        Consumidor c1 = new Consumidor(almacen, "Consumidor 1");
 
-        p.join();
-        c.join();
-        System.out.println("Producción y consumo terminados.");
+        p1.start();
+        c1.start();
+
+        p1.join();
+        c1.join();
+
+        System.out.println("Producción y consumo finalizados.");
     }
 }
